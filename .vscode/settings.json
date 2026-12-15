@@ -1,4 +1,6 @@
 {
+  "java.jdt.ls.java.home": "/home/rizki-mufrizal/Tool/IDE/android-studio/jbr",
+  "java.import.gradle.java.home": "/home/rizki-mufrizal/Tool/IDE/android-studio/jbr",
   // Keeps VS Code from suggesting Ionic components off the entry points this app
   // does not use. Patterns are matched against resolved .d.ts paths, not import
   // specifiers, so they name @ionic/angular's actual type files. Never use a bare
