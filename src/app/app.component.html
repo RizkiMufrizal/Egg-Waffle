@@ -173,13 +173,15 @@
             } @else if (tab === 'Keranjang') {
               <h1>{{ checkout ? 'Checkout' : 'Keranjang' }}</h1>
             }
-            @if (tab === 'Laporan') {
-              <h1>Laporan penjualan</h1>
+            @if (tab === 'Laporan' || tab === 'Transaksi') {
+              @let filter = tab === 'Laporan' ? reportFilter : historyFilter;
+              @let custom = filter.period === 'Rentang tanggal';
+              <h1>{{ tab === 'Laporan' ? 'Laporan penjualan' : 'Riwayat transaksi' }}</h1>
               <section class="fields">
                 <label
                   >Periode<select
-                    [(ngModel)]="period"
-                    (ngModelChange)="loadReport()"
+                    [(ngModel)]="filter.period"
+                    (ngModelChange)="applyFilter()"
                   >
                     @for (option of periods; track option) {
                       <option [value]="option">{{ option }}</option>
@@ -187,23 +189,36 @@
                   </select></label
                 >
                 <label
-                  >Tanggal acuan<input
+                  >{{ custom ? 'Dari tanggal' : 'Tanggal acuan' }}<input
                     type="date"
-                    [(ngModel)]="reportDate"
-                    (ngModelChange)="loadReport()"
+                    [(ngModel)]="filter.date"
+                    (ngModelChange)="applyFilter()"
                     required
                 /></label>
+                @if (custom) {
+                  <label>Sampai tanggal
+                    <input type="date" [(ngModel)]="filter.end"
+                      (ngModelChange)="applyFilter()" required />
+                  </label>
+                }
+                @if (tab === 'Transaksi') {
+                  <button class="plain" (click)="showToday()">Hari ini</button>
+                }
               </section>
-              @if (reportDate) {
+              @if (filter.range; as range) {
                 <h2>
                   {{ range.start | date: 'dd/MM/yyyy' }}
                   @if (range.end !== range.start) {
                     – {{ range.end | date: 'dd/MM/yyyy' }}
                   }
                 </h2>
+              } @else if (custom && filter.date && filter.end) {
+                <p role="alert">Tanggal akhir tidak boleh sebelum tanggal awal.</p>
               } @else {
-                <p>Pilih tanggal untuk melihat laporan.</p>
+                <p>{{ custom ? 'Pilih tanggal awal dan akhir.' : 'Pilih tanggal acuan.' }}</p>
               }
+            }
+            @if (tab === 'Laporan') {
               @if (busy()) {
                 <p role="status">Memuat laporan…</p>
               }
@@ -354,16 +369,6 @@
                 </div>
               }
             } @else {
-              <h1>Riwayat transaksi</h1>
-              <section class="fields">
-                <label
-                  >Tanggal transaksi<input
-                    type="date"
-                    [(ngModel)]="historyDate"
-                    (ngModelChange)="showPage(1)"
-                /></label>
-                <button class="plain" (click)="showToday()">Hari ini</button>
-              </section>
               <section>
                 @for (s of sales; track s.id) {
                   <details class="sale">
@@ -449,14 +454,8 @@
                 } @empty {
                   @if (busy()) {
                     <p role="status">Memuat transaksi…</p>
-                  } @else if (!error()) {
-                    <p>
-                      {{
-                        historyDate
-                          ? 'Belum ada transaksi pada tanggal ini.'
-                          : 'Pilih tanggal transaksi.'
-                      }}
-                    </p>
+                  } @else if (!error() && historyFilter.range) {
+                    <p>Belum ada transaksi pada periode ini.</p>
                   }
                 }
               </section>

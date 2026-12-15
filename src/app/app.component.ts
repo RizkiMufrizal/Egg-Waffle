@@ -9,6 +9,21 @@ function today() {
     .slice(0, 10);
 }
 
+class DateFilter {
+  period: Period | 'Rentang tanggal' = 'Harian';
+  date = today();
+  end = this.date;
+
+  get range() {
+    if (!this.date) return;
+    if (this.period !== 'Rentang tanggal') return reportRange(this.date, this.period);
+    if (this.end && this.end >= this.date) {
+      return { start: this.date, end: this.end };
+    }
+    return;
+  }
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
@@ -30,19 +45,21 @@ export class AppComponent implements OnInit {
   tab: (typeof this.pages)[number] = 'Produk';
   checkout = false;
 
-  readonly periods = periods;
-  period: Period = 'Harian';
-  reportDate = today();
+  readonly periods = [...periods, 'Rentang tanggal'];
+  readonly reportFilter = new DateFilter();
+  readonly historyFilter = new DateFilter();
   report?: SalesReport;
-  get range() {
-    return reportRange(this.reportDate, this.period);
+
+  applyFilter() {
+    return this.tab === 'Laporan' ? this.loadReport() : this.showPage(1);
   }
 
   loadReport() {
     this.report = undefined;
-    if (!this.reportDate) return;
+    const range = this.reportFilter.range;
+    if (!range) return;
     return this.run(async () => {
-      const { start, end } = this.range;
+      const { start, end } = range;
       this.report = await this.service.report(start, end);
     });
   }
@@ -90,7 +107,6 @@ export class AppComponent implements OnInit {
 
   products: Product[] = [];
   sales: Sale[] = [];
-  historyDate = today();
   readonly pageSize = 20;
   pageNumber = 1;
   pageCount = 0;
@@ -235,9 +251,12 @@ export class AppComponent implements OnInit {
       )
         throw new Error('Periksa tanggal dan jumlah produk (1–9999).');
       await this.service.updateSale(sale);
-      const page =
-        this.historyDate === sale.transaction_date ? this.pageNumber : 1;
-      this.historyDate = sale.transaction_date;
+      const range = this.historyFilter.range;
+      let page = this.pageNumber;
+      if (!range || sale.transaction_date < range.start || sale.transaction_date > range.end) {
+        this.selectDay(sale.transaction_date);
+        page = 1;
+      }
       this.notice.set('Transaksi diperbarui.');
       await this.loadHistory(page);
     });
@@ -263,8 +282,14 @@ export class AppComponent implements OnInit {
     });
   }
 
+  private selectDay(date: string) {
+    this.historyFilter.period = 'Harian';
+    this.historyFilter.date = date;
+    this.historyFilter.end = date;
+  }
+
   showToday() {
-    this.historyDate = today();
+    this.selectDay(today());
     return this.showPage(1);
   }
 
@@ -277,11 +302,11 @@ export class AppComponent implements OnInit {
     this.saleDraft = undefined;
     this.pageCount = 0;
     this.pageNumber = 1;
-    const date = this.historyDate;
-    if (!date) return;
+    const range = this.historyFilter.range;
+    if (!range) return;
     const { data, count } = await this.service.history(
       (page - 1) * this.pageSize,
-      { start: date, end: date },
+      range,
       this.pageSize,
       true,
     );
@@ -394,7 +419,7 @@ export class AppComponent implements OnInit {
       await this.service.record(this.date, this.payment, items);
       this.quantities = {};
       this.selectedToppings = {};
-      this.historyDate = this.date;
+      this.selectDay(this.date);
       this.date = today();
       this.payment = 'cash';
       this.tab = 'Transaksi';

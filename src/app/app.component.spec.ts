@@ -184,7 +184,7 @@ describe('Egg Waffle', () => {
   it('defaults to today and replaces pages within the selected day', async () => {
     const { app } = setup();
     const today = app.date;
-    app.historyDate = '2020-01-01';
+    app.historyFilter.date = '2020-01-01';
     history.mockResolvedValueOnce({ data: [sale], count: 21 });
     await app.navigate('Transaksi');
     expect(history).toHaveBeenCalledWith(
@@ -204,7 +204,7 @@ describe('Egg Waffle', () => {
       true,
     );
     expect(app.sales).toEqual([last]);
-    app.historyDate = '2025-01-01';
+    app.historyFilter.date = '2025-01-01';
     await app.showPage(1);
     expect(history).toHaveBeenLastCalledWith(
       0,
@@ -215,6 +215,28 @@ describe('Egg Waffle', () => {
     expect(app.pageNumber).toBe(1);
     expect(app.sales).toEqual([]);
   });
+  it('uses inclusive custom dates on both pages and rejects reversed dates', async () => {
+    const { app } = setup();
+    const report = vi.spyOn(TestBed.inject(SalesService), 'report');
+    const start = '2026-11-30';
+    const end = '2026-12-02';
+    await app.navigate('Transaksi');
+    Object.assign(app.historyFilter, { period: 'Rentang tanggal', date: start, end });
+    await app.applyFilter();
+    expect(history).toHaveBeenLastCalledWith(0, { start, end }, 20, true);
+    history.mockClear();
+    app.historyFilter.date = '2026-12-03';
+    await app.applyFilter();
+    expect(history).not.toHaveBeenCalled();
+    Object.assign(app.reportFilter, { period: 'Rentang tanggal', date: start, end });
+    await app.navigate('Laporan');
+    expect(report).toHaveBeenCalledWith(start, end);
+    app.reportFilter.end = '';
+    await app.applyFilter();
+    expect(app.report).toBeUndefined();
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it('shows all four pages in the sidebar', () => {
     const { fixture } = setup();
     fixture.detectChanges();
