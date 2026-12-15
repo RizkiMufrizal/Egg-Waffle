@@ -1,0 +1,7 @@
+{
+  "name": "Egg Waffle WD",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}

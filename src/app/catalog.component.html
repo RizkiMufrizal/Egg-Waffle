@@ -1,0 +1,73 @@
+<label>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <circle cx="10" cy="10" r="7" />
+    <path d="m15 15 6 6" />
+  </svg>
+  <input
+    #search
+    type="search"
+    aria-label="Cari produk"
+    placeholder="Cari nama produk…"
+    (input)="query.set(search.value)"
+  />
+</label>
+@for (group of groups(); track group.title) {
+  <section>
+    <h2>{{ group.title }}</h2>
+    <div class="grid">
+      @for (p of group.items; track p.id) {
+        <article>
+          <img
+            [class.empty]="!p.image"
+            [src]="p.image || 'assets/icon/favicon.png'"
+            alt=""
+            loading="lazy"
+          />
+          <h3>{{ p.name }}</h3>
+          <b>{{ money().format(p.price) }}</b>
+          @if (p.is_topping) {
+            <small>Pilih saat checkout</small>
+          } @else {
+            <button
+              class="add"
+              [disabled]="quantities()[p.id] >= 9999"
+              (click)="add.emit(p)"
+            >
+              + Keranjang
+              @if (quantities()[p.id]) {
+                ({{ quantities()[p.id] }})
+              }
+            </button>
+          }
+          <div class="actions">
+            <button [disabled]="editing()" (click)="edit.emit(p)">Edit</button>
+            <button [disabled]="editing()" (click)="deleteProduct.emit(p)">
+              Hapus
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+} @empty {
+  @if (!busy()) {
+    @if (products().length) {
+      <p role="status">
+        Produk tidak ditemukan.
+        <button (click)="search.value = ''; query.set(''); search.focus()">
+          Hapus pencarian
+        </button>
+      </p>
+    } @else {
+      <p>Belum ada produk.</p>
+    }
+  }
+}

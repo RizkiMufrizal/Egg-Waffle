@@ -1,0 +1,490 @@
+<ion-app>
+  <ion-split-pane contentId="workspace" when="lg" [disabled]="!account()">
+    <ion-menu contentId="workspace" [disabled]="!account()" #menu>
+      <ion-content>
+        @if (account()) {
+          <nav aria-label="Menu utama">
+            <img
+              class="logo"
+              src="assets/icon/egg-waffle.svg"
+              alt="Egg Waffle WD"
+            />
+            @for (page of pages; track page) {
+              <button
+                [disabled]="busy()"
+                [class.active]="tab === page"
+                [attr.aria-current]="tab === page ? 'page' : null"
+                (click)="navigate(page); menu.close(); content.scrollToTop()"
+              >
+                {{ page }}
+                @if (page === 'Keranjang' && itemCount) {
+                  <span>{{ itemCount }}</span>
+                }
+              </button>
+            }
+            <button
+              class="plain"
+              [disabled]="busy()"
+              (click)="refresh(); menu.close()"
+            >
+              Muat ulang
+            </button>
+            <small>{{ account() }}</small>
+            <button
+              class="plain"
+              [disabled]="busy()"
+              (click)="menu.close(); logout()"
+            >
+              Keluar
+            </button>
+          </nav>
+        }
+      </ion-content>
+    </ion-menu>
+    <ion-content id="workspace" #content>
+      <main>
+        <header>
+          @if (account()) {
+            <ion-menu-button aria-label="Buka menu"></ion-menu-button>
+          }
+          <img
+            class="logo"
+            src="assets/icon/egg-waffle.svg"
+            alt="Egg Waffle WD"
+          />
+          @if (account() && itemCount) {
+            <small>{{ itemCount }} di keranjang</small>
+          }
+        </header>
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        @if (notice()) {
+          <p role="status">{{ notice() }}</p>
+        }
+        @if (!ready()) {
+          <p>Memuat…</p>
+        } @else if (!account()) {
+          <form class="login" (ngSubmit)="login()">
+            <h1>Masuk</h1>
+            <label
+              >Username<input
+                type="text"
+                autocapitalize="none"
+                spellcheck="false"
+                name="username"
+                autocomplete="username"
+                required
+                [(ngModel)]="username"
+            /></label>
+            <label
+              >Password<input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required
+                [(ngModel)]="password"
+            /></label>
+            <label class="remember"
+              ><input
+                type="checkbox"
+                name="rememberMe"
+                [(ngModel)]="rememberMe"
+              />
+              Ingat saya selama 30 hari</label
+            >
+            <button [disabled]="busy() || !username || !password">
+              {{ busy() ? 'Memeriksa…' : 'Masuk' }}
+            </button>
+          </form>
+        } @else {
+          <fieldset [disabled]="busy()">
+            @if (tab === 'Produk') {
+              <div class="row">
+                <h1>Produk</h1>
+                @if (!draft) {
+                  <button (click)="edit()">+ Tambah produk</button>
+                }
+              </div>
+              @if (draft; as p) {
+                <form (ngSubmit)="save()" #productForm="ngForm">
+                  <h2>{{ p.id ? 'Edit produk' : 'Produk baru' }}</h2>
+                  <label
+                    >Jenis produk
+                    <select name="kind" [(ngModel)]="p.is_topping">
+                      <option [ngValue]="false">Produk utama</option>
+                      <option [ngValue]="true">Topping</option>
+                    </select>
+                  </label>
+                  @if (p.is_topping) {
+                    <small
+                      >Tersedia untuk semua produk saat checkout. Harga dihitung
+                      per unit.</small
+                    >
+                  }
+                  <label
+                    >Nama produk<input
+                      name="name"
+                      maxlength="120"
+                      required
+                      [(ngModel)]="p.name"
+                  /></label>
+                  <label
+                    >Harga (Rp)<input
+                      name="price"
+                      type="number"
+                      min="0"
+                      max="2147483647"
+                      required
+                      [(ngModel)]="p.price"
+                  /></label>
+                  <label
+                    >Gambar produk<input
+                      type="file"
+                      accept="image/*"
+                      #file
+                      (change)="photo(file)"
+                  /></label>
+                  @if (p.image) {
+                    <div>
+                      <img [src]="p.image" alt="Pratinjau" /><button
+                        class="plain"
+                        type="button"
+                        (click)="p.image = null"
+                      >
+                        Hapus gambar
+                      </button>
+                    </div>
+                  }
+                  <div>
+                    <button [disabled]="productForm.invalid">
+                      Simpan produk
+                    </button>
+                    <button
+                      class="plain"
+                      type="button"
+                      (click)="draft = undefined"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </form>
+              }
+            } @else if (tab === 'Keranjang') {
+              <h1>{{ checkout ? 'Checkout' : 'Keranjang' }}</h1>
+            }
+            @if (tab === 'Laporan') {
+              <h1>Laporan penjualan</h1>
+              <section class="fields">
+                <label
+                  >Periode<select
+                    [(ngModel)]="period"
+                    (ngModelChange)="loadReport()"
+                  >
+                    @for (option of periods; track option) {
+                      <option [value]="option">{{ option }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >Tanggal acuan<input
+                    type="date"
+                    [(ngModel)]="reportDate"
+                    (ngModelChange)="loadReport()"
+                    required
+                /></label>
+              </section>
+              @if (reportDate) {
+                <h2>
+                  {{ range.start | date: 'dd/MM/yyyy' }}
+                  @if (range.end !== range.start) {
+                    – {{ range.end | date: 'dd/MM/yyyy' }}
+                  }
+                </h2>
+              } @else {
+                <p>Pilih tanggal untuk melihat laporan.</p>
+              }
+              @if (busy()) {
+                <p role="status">Memuat laporan…</p>
+              }
+              @if (report; as summary) {
+                <section class="fields">
+                  <div class="grow">
+                    <small>Total transaksi</small>
+                    <h2>{{ summary.count }}</h2>
+                  </div>
+                  <div class="grow">
+                    <small>Total pemasukan</small>
+                    <h2>{{ money.format(summary.revenue) }}</h2>
+                  </div>
+                </section>
+                <h2>5 produk paling sering dibeli</h2>
+                <section>
+                  @for (item of summary.top; track $index) {
+                    <article>
+                      <b>{{ $index + 1 }}.</b>
+                      <div class="grow">
+                        <b>{{ item.name }}</b><small
+                          >{{ item.units }} unit terjual</small
+                        >
+                      </div>
+                      <b>{{ item.purchases }} transaksi</b>
+                    </article>
+                  } @empty {
+                    <p>Belum ada transaksi pada periode ini.</p>
+                  }
+                </section>
+              }
+            } @else if (tab === 'Produk') {
+              <app-catalog
+                [products]="products"
+                [quantities]="quantities"
+                [money]="money"
+                [editing]="!!draft"
+                [busy]="busy()"
+                (add)="changeQuantity($event, 1)"
+                (edit)="edit($event); content.scrollToTop()"
+                (deleteProduct)="deleteProduct($event)"
+              />
+            } @else if (tab === 'Keranjang') {
+              <section>
+                @for (p of cartProducts; track p.id) {
+                  @let line = cartLine(p);
+                  <article>
+                    @if (p.image) {
+                      <img [src]="p.image" alt="" />
+                    } @else {
+                      <img
+                        class="placeholder"
+                        src="assets/icon/favicon.png"
+                        alt=""
+                      />
+                    }
+                    <div class="grow">
+                      <app-price-breakdown
+                        [name]="p.name"
+                        [price]="line.price"
+                        [quantity]="line.quantity"
+                        [toppings]="line.toppings"
+                        [money]="money"
+                      />
+                    </div>
+                    @if (!checkout) {
+                      <div class="stepper">
+                        <button
+                          [attr.aria-label]="'Kurangi ' + p.name"
+                          (click)="changeQuantity(p, -1)"
+                        >
+                          −
+                        </button>
+                        {{ quantities[p.id] }}
+                        <button
+                          [attr.aria-label]="'Tambah ' + p.name"
+                          [disabled]="quantities[p.id] >= 9999"
+                          (click)="changeQuantity(p, 1)"
+                        >
+                          +
+                        </button>
+                        <button
+                          class="plain danger"
+                          (click)="changeQuantity(p, -quantities[p.id])"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    }
+                  </article>
+                  @if (checkout && toppings.length) {
+                    <fieldset class="topping-options">
+                      <legend>Topping per unit · {{ p.name }}</legend>
+                      @for (t of toppings; track t.id) {
+                        <label class="remember"
+                          ><input
+                            type="checkbox"
+                            [checked]="
+                              selectedToppings[p.id]?.has(t.id) ?? false
+                            "
+                            (change)="toggleTopping(p.id, t.id)"
+                          />
+                          {{ t.name }} (+{{ money.format(t.price) }})</label
+                        >
+                      }
+                    </fieldset>
+                  }
+                } @empty {
+                  @if (!busy()) {
+                    <p>Keranjang kosong. Tambahkan barang dari menu Produk.</p>
+                  }
+                }
+              </section>
+              @if (cart.length) {
+                @if (checkout) {
+                  <section class="fields">
+                    <label
+                      >Tanggal transaksi<input type="date" [(ngModel)]="date"
+                    /></label>
+                    <label
+                      >Pembayaran<select [(ngModel)]="payment">
+                        <option value="cash">Cash</option>
+                        <option value="transfer">Transfer</option>
+                        <option value="qris">QRIS</option>
+                      </select></label
+                    >
+                  </section>
+                }
+                <div class="row">
+                  <b>Total {{ money.format(total(cart)) }}</b>
+                  @if (checkout) {
+                    <div>
+                      <button class="plain" (click)="checkout = false">
+                        Ubah keranjang
+                      </button>
+                      <button
+                        [disabled]="!date"
+                        (click)="record(); content.scrollToTop()"
+                      >
+                        Konfirmasi checkout
+                      </button>
+                    </div>
+                  } @else {
+                    <button (click)="startCheckout(); content.scrollToTop()">
+                      Checkout
+                    </button>
+                  }
+                </div>
+              }
+            } @else {
+              <h1>Riwayat transaksi</h1>
+              <section class="fields">
+                <label
+                  >Tanggal transaksi<input
+                    type="date"
+                    [(ngModel)]="historyDate"
+                    (ngModelChange)="showPage(1)"
+                /></label>
+                <button class="plain" (click)="showToday()">Hari ini</button>
+              </section>
+              <section>
+                @for (s of sales; track s.id) {
+                  <details class="sale">
+                    <summary>
+                      {{ s.transaction_date | date: 'dd/MM/yyyy' }} ·
+                      {{ s.payment | uppercase }}
+                      <b>{{ money.format(total(s.transaction_details)) }}</b>
+                    </summary>
+                    @if (saleDraft?.id === s.id && saleDraft; as draftSale) {
+                      <label
+                        >Tanggal<input
+                          type="date"
+                          [(ngModel)]="draftSale.transaction_date"
+                      /></label>
+                      <label
+                        >Pembayaran<select [(ngModel)]="draftSale.payment">
+                          <option value="cash">Cash</option>
+                          <option value="transfer">Transfer</option>
+                          <option value="qris">QRIS</option>
+                        </select></label
+                      >
+                      @for (
+                        line of draftSale.transaction_details;
+                        track line.id
+                      ) {
+                        <app-price-breakdown
+                          [name]="line.product_name"
+                          [price]="line.price"
+                          [quantity]="line.quantity"
+                          [toppings]="line.toppings"
+                          [money]="money"
+                        />
+                        <label
+                          >Jumlah {{ line.product_name }}
+                          <input
+                            type="number"
+                            min="1"
+                            max="9999"
+                            [(ngModel)]="line.quantity"
+                          />
+                        </label>
+                      }
+                      <p>
+                        Total
+                        {{ money.format(total(draftSale.transaction_details)) }}
+                      </p>
+                      <button
+                        (click)="saveSale(draftSale); content.scrollToTop()"
+                      >
+                        Simpan perubahan
+                      </button>
+                      <button class="plain" (click)="saleDraft = undefined">
+                        Batal
+                      </button>
+                    } @else {
+                      @for (line of s.transaction_details; track line.id) {
+                        <article>
+                          <app-price-breakdown
+                            [name]="line.product_name"
+                            [price]="line.price"
+                            [quantity]="line.quantity"
+                            [toppings]="line.toppings"
+                            [money]="money"
+                          />
+                        </article>
+                      }
+                      <button
+                        class="plain"
+                        [disabled]="!!saleDraft"
+                        (click)="editSale(s)"
+                      >
+                        Edit transaksi
+                      </button>
+                      <button
+                        class="plain danger"
+                        [disabled]="!!saleDraft"
+                        (click)="deleteSale(s)"
+                      >
+                        Hapus transaksi
+                      </button>
+                    }
+                  </details>
+                } @empty {
+                  @if (busy()) {
+                    <p role="status">Memuat transaksi…</p>
+                  } @else if (!error()) {
+                    <p>
+                      {{
+                        historyDate
+                          ? 'Belum ada transaksi pada tanggal ini.'
+                          : 'Pilih tanggal transaksi.'
+                      }}
+                    </p>
+                  }
+                }
+              </section>
+              @if (pageCount > 1) {
+                <div class="row" role="group" aria-label="Halaman transaksi">
+                  <button
+                    class="plain"
+                    [disabled]="pageNumber === 1"
+                    (click)="showPage(pageNumber - 1); content.scrollToTop()"
+                  >
+                    Sebelumnya
+                  </button>
+                  <span aria-live="polite"
+                    >{{ pageNumber }} / {{ pageCount }}</span
+                  >
+                  <button
+                    class="plain"
+                    [disabled]="pageNumber >= pageCount"
+                    (click)="showPage(pageNumber + 1); content.scrollToTop()"
+                  >
+                    Berikutnya
+                  </button>
+                </div>
+              }
+            }
+          </fieldset>
+        }
+      </main>
+    </ion-content>
+  </ion-split-pane></ion-app
+>
