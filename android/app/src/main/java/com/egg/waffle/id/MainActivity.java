@@ -1,4 +1,4 @@
-package io.ionic.starter;
+package com.egg.waffle.id;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
