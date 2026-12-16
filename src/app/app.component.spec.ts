@@ -17,6 +17,7 @@ describe('Egg Waffle', () => {
     id: 'sale-1',
     owner_id: 'me',
     transaction_date: '2026-12-15',
+    transaction_time: '14:20',
     payment: 'cash',
     transaction_details: [],
   };
@@ -360,7 +361,7 @@ describe('Egg Waffle', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Keju');
     await app.record();
-    expect(record).toHaveBeenCalledWith(app.date, 'cash', [
+    expect(record).toHaveBeenCalledWith(app.date, app.time, 'cash', [
       {
         product_id: 'a',
         quantity: 2,
@@ -379,8 +380,10 @@ describe('Egg Waffle', () => {
     expect(app.total(app.cart)).toBe(32000);
     app.navigate('Keranjang');
     app.startCheckout();
+    expect(app.time).toMatch(/^\d{2}:\d{2}$/);
+    app.time = '13:45';
     await app.record();
-    expect(record).toHaveBeenCalledWith(app.date, 'qris', [
+    expect(record).toHaveBeenCalledWith(app.date, '13:45', 'qris', [
       { product_id: 'a', quantity: 2, price: 10000 },
       { product_id: 'b', quantity: 1, price: 12000 },
     ]);

@@ -27,6 +27,7 @@ export interface Sale {
   owner_id: string;
   id: string;
   transaction_date: string;
+  transaction_time: string;
   payment: string;
   transaction_details: (Line & { id: string; product_name: string })[];
 }
@@ -132,9 +133,10 @@ export class SalesService {
     });
   }
 
-  record(saleDate: string, method: string, items: Line[]) {
+  record(saleDate: string, saleTime: string, method: string, items: Line[]) {
     return this.request<string>('record_sale', {
       sale_date: saleDate,
+      sale_time: saleTime,
       method,
       items,
     });
@@ -144,6 +146,7 @@ export class SalesService {
     return this.request<void>('app_update_sale', {
       sale_id: sale.id,
       sale_date: sale.transaction_date,
+      sale_time: sale.transaction_time,
       method: sale.payment,
       items: sale.transaction_details.map(({ id, quantity }) => ({
         id,

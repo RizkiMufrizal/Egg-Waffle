@@ -2,11 +2,15 @@ import { Period, periods, reportRange, SalesReport } from './report';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { Line, Product, Sale, SalesService, Staff } from './sales.service';
 
-function today() {
+function localNow() {
   const date = new Date();
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
-    .slice(0, 10);
+    .slice(0, 16);
+}
+
+function today() {
+  return localNow().slice(0, 10);
 }
 
 class DateFilter {
@@ -101,7 +105,7 @@ export class AppComponent implements OnInit {
 
   startCheckout() {
     if (!this.cart.length) return;
-    this.date = today();
+    [this.date, this.time] = localNow().split('T');
     this.checkout = true;
   }
 
@@ -140,6 +144,7 @@ export class AppComponent implements OnInit {
 
   quantities: Record<string, number> = {};
   date = today();
+  time = '';
   payment = 'cash';
   money = new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -241,7 +246,7 @@ export class AppComponent implements OnInit {
   saveSale(sale: Sale) {
     return this.run(async () => {
       if (
-        !sale.transaction_date ||
+        !sale.transaction_date || !sale.transaction_time ||
         sale.transaction_details.some(
           (line) =>
             !Number.isInteger(line.quantity) ||
@@ -249,7 +254,7 @@ export class AppComponent implements OnInit {
             line.quantity > 9999,
         )
       )
-        throw new Error('Periksa tanggal dan jumlah produk (1–9999).');
+        throw new Error('Periksa tanggal, jam, dan jumlah produk (1–9999).');
       await this.service.updateSale(sale);
       const range = this.historyFilter.range;
       let page = this.pageNumber;
@@ -267,7 +272,7 @@ export class AppComponent implements OnInit {
     const date = sale.transaction_date.split('-').reverse().join('/');
     if (
       !confirm(
-        `Hapus transaksi ${date} · ${sale.payment.toUpperCase()} · ${amount}? Seluruh detailnya akan terhapus permanen.`,
+        `Hapus transaksi ${date} ${sale.transaction_time} · ${sale.payment.toUpperCase()} · ${amount}? Seluruh detailnya akan terhapus permanen.`,
       )
     )
       return;
@@ -411,12 +416,12 @@ export class AppComponent implements OnInit {
       const items = this.cart;
       if (
         Object.values(this.quantities).some((q) => q < 0) ||
-        !this.date ||
+        !this.date || !this.time ||
         !items.length ||
         items.some((i) => !Number.isInteger(i.quantity) || i.quantity > 9999)
       )
-        throw new Error('Periksa tanggal dan jumlah produk.');
-      await this.service.record(this.date, this.payment, items);
+        throw new Error('Periksa tanggal, jam, dan jumlah produk.');
+      await this.service.record(this.date, this.time, this.payment, items);
       this.quantities = {};
       this.selectedToppings = {};
       this.selectDay(this.date);

@@ -43,18 +43,18 @@ begin
   receipt := public.record_sale(colleague->>'token',current_date,'cash',
     jsonb_build_array(jsonb_set(item - 'toppings','{price}','10000')));
   perform public.app_delete_sale(colleague->>'token',receipt);
-  receipt := public.record_sale(colleague->>'token',current_date,'cash',jsonb_build_array(item));
+  receipt := public.record_sale(colleague->>'token',current_date,'cash',jsonb_build_array(item),time '09:15');
   if receipt is null then raise exception 'Missing receipt'; end if;
   perform public.app_save_product(colleague->>'token',(item->>'product_id')::uuid,
     '{"name":"Changed","price":15000}');
   select sale->'transaction_details' into lines from jsonb_array_elements(
     public.app_history(cashier->>'token',current_date,current_date,0,100,false)->'data') sale
-    where sale->>'id'=receipt::text;
+    where sale->>'id'=receipt::text and sale->>'transaction_time'='09:15';
   perform public.app_update_sale(cashier->>'token',receipt,current_date,'qris',
-    jsonb_set(lines,'{0,quantity}','3'));
+    jsonb_set(lines,'{0,quantity}','3'),time '14:30');
   select sale->'transaction_details' into lines from jsonb_array_elements(
     public.app_history(cashier->>'token',current_date,current_date,0,100,false)->'data') sale
-    where sale->>'id'=receipt::text and sale->>'payment'='qris';
+    where sale->>'id'=receipt::text and sale->>'payment'='qris' and sale->>'transaction_time'='14:30';
   if lines->0->>'quantity' is distinct from '3' or lines->0->>'price' is distinct from '13000'
     then raise exception 'Unexpected edit'; end if;
   perform public.app_delete_product(colleague->>'token',(topping->>'id')::uuid);

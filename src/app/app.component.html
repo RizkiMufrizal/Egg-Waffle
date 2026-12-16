@@ -339,7 +339,8 @@
                       >Tanggal transaksi<input type="date" [(ngModel)]="date"
                     /></label>
                     <label
-                      >Pembayaran<select [(ngModel)]="payment">
+                      >Jam transaksi<input type="time" [(ngModel)]="time" /></label>
+                    <label>Pembayaran<select [(ngModel)]="payment">
                         <option value="cash">Cash</option>
                         <option value="transfer">Transfer</option>
                         <option value="qris">QRIS</option>
@@ -355,7 +356,7 @@
                         Ubah keranjang
                       </button>
                       <button
-                        [disabled]="!date"
+                        [disabled]="!date || !time"
                         (click)="record(); content.scrollToTop()"
                       >
                         Konfirmasi checkout
@@ -373,7 +374,7 @@
                 @for (s of sales; track s.id) {
                   <details class="sale">
                     <summary>
-                      {{ s.transaction_date | date: 'dd/MM/yyyy' }} ·
+                      {{ s.transaction_date | date: 'dd/MM/yyyy' }} {{ s.transaction_time }} ·
                       {{ s.payment | uppercase }}
                       <b>{{ money.format(total(s.transaction_details)) }}</b>
                     </summary>
@@ -384,7 +385,8 @@
                           [(ngModel)]="draftSale.transaction_date"
                       /></label>
                       <label
-                        >Pembayaran<select [(ngModel)]="draftSale.payment">
+                        >Jam transaksi<input type="time" [(ngModel)]="draftSale.transaction_time" /></label>
+                      <label>Pembayaran<select [(ngModel)]="draftSale.payment">
                           <option value="cash">Cash</option>
                           <option value="transfer">Transfer</option>
                           <option value="qris">QRIS</option>

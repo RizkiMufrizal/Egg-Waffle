@@ -35,6 +35,7 @@ describe('Sales report', () => {
       owner_id: 'cashier',
       payment: 'cash',
       transaction_date: '2026-12-15',
+    transaction_time: '14:20',
       transaction_details: ['A', 'B', 'C', 'D', 'E', 'F'].map((name, i) =>
         line(name, i + 1),
       ),
